@@ -821,7 +821,8 @@ function getSavedIptvEntries() {
             id: '',
             logo: '',
             group: link?.category === 'Default' ? 'Defaults' : (link?.category || 'Saved channels'),
-            url
+            url,
+            source: 'saved'
         };
     });
 }
@@ -1028,9 +1029,26 @@ function mountIptvSelected(mode = iptvPlayerMode.value) {
     iptvPlayer.replaceChildren();
 
     const isHls = window.tvHls?.isHlsUrl(iptvSelected.url);
-    const effectiveMode = mode === 'auto' ? (isHls ? 'hls' : 'iframe') : mode;
+    const savedChannelMode = iptvView === 'saved' || iptvSelected.source === 'saved';
+    const effectiveMode = mode === 'auto'
+        ? (savedChannelMode
+            ? (iptvSelected.url === IFRAME_DEFAULT_URL ? 'iframe' : (isHls ? 'hls' : 'iframe'))
+            : (isHls ? 'hls' : 'iframe'))
+        : mode;
 
-    if (effectiveMode === 'hls' && isHls) {
+    if (savedChannelMode && iptvSelected.url === IFRAME_DEFAULT_URL &&
+        (mode === 'auto' || effectiveMode === 'iframe')) {
+        iptvPlayerStatus('Trying iframe playback…');
+        const iframe = document.createElement('iframe');
+        iframe.src = iptvSelected.url;
+        iframe.loading = 'eager';
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('allow', 'autoplay;fullscreen;encrypted-media');
+        iptvPlayer.append(iframe);
+        return;
+    }
+
+    if (effectiveMode === 'hls' && (isHls || savedChannelMode)) {
         iptvPlayerStatus('Trying HLS.js…');
         window.tvHls.mount(iptvPlayer, iptvSelected.url);
         return;
@@ -1056,7 +1074,7 @@ function mountIptvSelected(mode = iptvPlayerMode.value) {
         ? 'Trying iframe playback…'
         : 'HLS.js was requested, but this URL is not identified as HLS; trying iframe…');
     const iframe = document.createElement('iframe');
-    iframe.src = iptvSelected.url;
+    iframe.src = savedChannelMode ? toEmbed(iptvSelected.url) : iptvSelected.url;
     iframe.loading = 'eager';
     iframe.setAttribute('allowfullscreen', '');
     iframe.setAttribute('allow', 'autoplay;fullscreen;encrypted-media');
