@@ -790,12 +790,14 @@ const iptvDirectLinkRow = document.querySelector('#iptv-direct-link-row');
 const iptvDirectLink = document.querySelector('#iptv-direct-link');
 const iptvCopyLink = document.querySelector('#iptv-copy-link');
 const iptvOpenLink = document.querySelector('#iptv-open-link');
+const iptvPlayerMode = document.querySelector('#iptv-player-mode');
 
 const IPTV_CATALOG_URL = 'https://iptv-org.github.io/iptv/index.m3u';
 const IPTV_CACHE_KEY = 'tv-iptv-catalog-v1';
 const IPTV_CACHE_MAX_AGE = 6 * 60 * 60 * 1000;
 const IPTV_FAVORITES_KEY = 'tv-iptv-favorites';
 const IPTV_RECENT_KEY = 'tv-iptv-recent';
+const IPTV_PLAYER_MODES_KEY = 'tv-iptv-player-modes';
 let iptvEntries = [];
 let iptvSelected = null;
 let iptvView = 'all';
@@ -984,6 +986,56 @@ function updateIptvFavoriteButton() {
         : 'Favorite';
 }
 
+function readIptvPlayerModes() {
+    try {
+        const modes = JSON.parse(localStorage.getItem(IPTV_PLAYER_MODES_KEY) || '{}');
+        return modes && typeof modes === 'object' ? modes : {};
+    } catch {
+        return {};
+    }
+}
+
+function mountIptvSelected(mode = iptvPlayerMode.value) {
+    if (!iptvSelected) return;
+    window.tvHls?.destroy(iptvPlayer);
+    iptvPlayer.replaceChildren();
+
+    const isHls = window.tvHls?.isHlsUrl(iptvSelected.url);
+    const effectiveMode = mode === 'auto' ? (isHls ? 'hls' : 'iframe') : mode;
+
+    if (effectiveMode === 'hls' && isHls) {
+        iptvPlayerStatus('Trying HLS.js…');
+        window.tvHls.mount(iptvPlayer, iptvSelected.url);
+        return;
+    }
+
+    if (effectiveMode === 'native') {
+        iptvPlayerStatus('Trying browser-native video playback…');
+        const video = document.createElement('video');
+        video.controls = true;
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.src = iptvSelected.url;
+        video.addEventListener('error', () => {
+            iptvPlayerStatus('Native video playback failed or is unsupported by this browser.');
+        }, { once: true });
+        iptvPlayer.append(video);
+        video.play().catch(() => {});
+        return;
+    }
+
+    iptvPlayerStatus(effectiveMode === 'iframe'
+        ? 'Trying iframe playback…'
+        : 'HLS.js was requested, but this URL is not identified as HLS; trying iframe…');
+    const iframe = document.createElement('iframe');
+    iframe.src = iptvSelected.url;
+    iframe.loading = 'eager';
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('allow', 'autoplay;fullscreen;encrypted-media');
+    iptvPlayer.append(iframe);
+}
+
 function selectIptvChannel(entry) {
     iptvSelected = entry;
     iptvSelectedName.textContent = entry.name;
@@ -992,6 +1044,7 @@ function selectIptvChannel(entry) {
     iptvDirectLink.value = entry.url;
     iptvOpenLink.href = entry.url;
     iptvCopyLink.textContent = 'Copy';
+    iptvPlayerMode.value = readIptvPlayerModes()[entry.url] || 'auto';
     iptvFavorite.disabled = false;
     iptvOpenWall.disabled = false;
     updateIptvFavoriteButton();
@@ -1000,20 +1053,7 @@ function selectIptvChannel(entry) {
     recent.unshift(entry.url);
     localStorage.setItem(IPTV_RECENT_KEY, JSON.stringify(recent.slice(0, 30)));
 
-    window.tvHls?.destroy(iptvPlayer);
-    iptvPlayer.replaceChildren();
-    if (window.tvHls?.isHlsUrl(entry.url)) {
-        iptvPlayerStatus('Trying HLS stream…');
-        window.tvHls.mount(iptvPlayer, entry.url);
-    } else {
-        iptvPlayerStatus('This stream is not identified as HLS (.m3u8). Trying browser/iframe playback…');
-        const iframe = document.createElement('iframe');
-        iframe.src = entry.url;
-        iframe.loading = 'eager';
-        iframe.setAttribute('allowfullscreen', '');
-        iframe.setAttribute('allow', 'autoplay;fullscreen;encrypted-media');
-        iptvPlayer.append(iframe);
-    }
+    mountIptvSelected(iptvPlayerMode.value);
     iptvChannelList.querySelectorAll('.iptv-channel').forEach(button => {
         button.classList.toggle('selected',
             button.querySelector('.iptv-channel-name')?.textContent === entry.name);
@@ -1069,6 +1109,18 @@ iptvFavorite.addEventListener('click', () => {
     localStorage.setItem(IPTV_FAVORITES_KEY, JSON.stringify(favorites));
     updateIptvFavoriteButton();
     if (iptvView === 'favorites') renderIptvChannels();
+});
+
+iptvPlayerMode.addEventListener('change', () => {
+    if (!iptvSelected) return;
+    const modes = readIptvPlayerModes();
+    if (iptvPlayerMode.value === 'auto') {
+        delete modes[iptvSelected.url];
+    } else {
+        modes[iptvSelected.url] = iptvPlayerMode.value;
+    }
+    localStorage.setItem(IPTV_PLAYER_MODES_KEY, JSON.stringify(modes));
+    mountIptvSelected(iptvPlayerMode.value);
 });
 
 iptvCopyLink.addEventListener('click', async () => {
