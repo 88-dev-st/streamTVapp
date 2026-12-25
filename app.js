@@ -99,6 +99,7 @@ const PRESET_STORAGE_PREFIX = 'tv-preset-';
 const ACTIVE_PRESET_STORAGE_KEY = 'tv-active-preset';
 const EMPTY_PRESET_VALUE = '__empty__';
 const DEFAULTS_MIGRATION_KEY = 'tv-preset-3-defaults-migration';
+const IFRAME_DEFAULT_URL = 'https://stream.syritv.al/live/syritv/playlist.m3u8';
 const REMOVED_PRESET_URLS = new Set([
     'https://www.youtube.com/watch?v=gCNeDWCI0vo',
     'https://www.youtube.com/watch?v=h3MuIUNCCzI',
@@ -429,6 +430,18 @@ function createCard(card, index) {
             return;
         }
         unload();
+        if (value === IFRAME_DEFAULT_URL) {
+            const iframe = document.createElement('iframe');
+            iframe.src = value;
+            iframe.width = BASE_W;
+            iframe.height = BASE_H;
+            iframe.loading = 'lazy';
+            iframe.setAttribute('allowfullscreen', '');
+            iframe.setAttribute('allow', 'autoplay;fullscreen;encrypted-media');
+            viewport.append(iframe);
+            requestAnimationFrame(() => updateScale(card));
+            return;
+        }
         if (window.tvHls?.isHlsUrl(value)) {
             window.tvHls.mount(viewport, value);
             requestAnimationFrame(() => updateScale(card));
