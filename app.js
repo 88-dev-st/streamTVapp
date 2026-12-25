@@ -804,6 +804,28 @@ let iptvView = 'all';
 let iptvRenderedCount = 0;
 let iptvLoadPromise = null;
 
+function getSavedIptvEntries() {
+    const savedUrls = new Set();
+    linkRows.forEach(link => {
+        if (link.link) savedUrls.add(link.link);
+    });
+    window.DEFAULT_LINKS.forEach(link => {
+        if (link.link) savedUrls.add(link.link);
+    });
+
+    return [...savedUrls].map(url => {
+        const link = linkRows.find(item => item.link === url) ||
+            window.DEFAULT_LINKS.find(item => item.link === url);
+        return {
+            name: link?.channel || url,
+            id: '',
+            logo: '',
+            group: link?.category === 'Default' ? 'Defaults' : (link?.category || 'Saved channels'),
+            url
+        };
+    });
+}
+
 function readStringArray(key) {
     try {
         const value = JSON.parse(localStorage.getItem(key) || '[]');
@@ -900,7 +922,8 @@ async function ensureIptvLoaded() {
 
 function populateIptvCategories() {
     const selected = iptvCategory.value;
-    const categories = [...new Set(iptvEntries.map(entry => entry.group))]
+    const categoryEntries = iptvView === 'saved' ? getSavedIptvEntries() : iptvEntries;
+    const categories = [...new Set(categoryEntries.map(entry => entry.group))]
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b));
     iptvCategory.replaceChildren(new Option('All categories', ''));
@@ -914,7 +937,11 @@ function getFilteredIptvEntries() {
     const favorites = new Set(readStringArray(IPTV_FAVORITES_KEY));
     const recent = readStringArray(IPTV_RECENT_KEY);
 
-    return iptvEntries.filter(entry => {
+    const entries = iptvView === 'saved'
+        ? getSavedIptvEntries()
+        : iptvEntries;
+
+    return entries.filter(entry => {
         if (category && entry.group !== category) return false;
         if (iptvView === 'favorites' && !favorites.has(entry.url)) return false;
         if (iptvView === 'recent' && !recent.includes(entry.url)) return false;
@@ -1096,6 +1123,12 @@ document.querySelectorAll('.iptv-view-tabs button').forEach(button => {
         document.querySelectorAll('.iptv-view-tabs button').forEach(tab => {
             tab.classList.toggle('active', tab === button);
         });
+        if (iptvView === 'saved') {
+            populateIptvCategories();
+        } else {
+            iptvCategory.value = '';
+            populateIptvCategories();
+        }
         renderIptvChannels();
     });
 });
