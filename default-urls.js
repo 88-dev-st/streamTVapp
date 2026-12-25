@@ -23,7 +23,8 @@ window.DEFAULT_PRESETS = [
         window.DEFAULT_LINKS[6]
     ],
     [],
-    window.DEFAULT_LINKS
+    window.DEFAULT_LINKS,
+    []
 ];
 
 window.DEFAULT_RSS_FEEDS = [
