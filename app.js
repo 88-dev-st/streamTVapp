@@ -786,6 +786,10 @@ const iptvSelectedMeta = document.querySelector('#iptv-selected-meta');
 const iptvFavorite = document.querySelector('#iptv-favorite');
 const iptvWallSlot = document.querySelector('#iptv-wall-slot');
 const iptvOpenWall = document.querySelector('#iptv-open-wall');
+const iptvDirectLinkRow = document.querySelector('#iptv-direct-link-row');
+const iptvDirectLink = document.querySelector('#iptv-direct-link');
+const iptvCopyLink = document.querySelector('#iptv-copy-link');
+const iptvOpenLink = document.querySelector('#iptv-open-link');
 
 const IPTV_CATALOG_URL = 'https://iptv-org.github.io/iptv/index.m3u';
 const IPTV_CACHE_KEY = 'tv-iptv-catalog-v1';
@@ -984,6 +988,10 @@ function selectIptvChannel(entry) {
     iptvSelected = entry;
     iptvSelectedName.textContent = entry.name;
     iptvSelectedMeta.textContent = entry.group;
+    iptvDirectLinkRow.hidden = false;
+    iptvDirectLink.value = entry.url;
+    iptvOpenLink.href = entry.url;
+    iptvCopyLink.textContent = 'Copy';
     iptvFavorite.disabled = false;
     iptvOpenWall.disabled = false;
     updateIptvFavoriteButton();
@@ -1061,6 +1069,19 @@ iptvFavorite.addEventListener('click', () => {
     localStorage.setItem(IPTV_FAVORITES_KEY, JSON.stringify(favorites));
     updateIptvFavoriteButton();
     if (iptvView === 'favorites') renderIptvChannels();
+});
+
+iptvCopyLink.addEventListener('click', async () => {
+    if (!iptvSelected) return;
+    try {
+        await navigator.clipboard.writeText(iptvSelected.url);
+        iptvCopyLink.textContent = 'Copied';
+    } catch {
+        iptvDirectLink.focus();
+        iptvDirectLink.select();
+        document.execCommand('copy');
+        iptvCopyLink.textContent = 'Copied';
+    }
 });
 
 iptvOpenWall.addEventListener('click', () => {

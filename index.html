@@ -71,9 +71,15 @@
         <section class="iptv-player-section" aria-label="IPTV player">
             <div id="iptv-player" class="iptv-player"></div>
             <div class="iptv-player-details">
-                <div>
+                <div class="iptv-channel-summary">
                     <h2 id="iptv-selected-name">Select a channel</h2>
                     <p id="iptv-selected-meta"></p>
+                </div>
+                <div class="iptv-direct-link" id="iptv-direct-link-row" hidden>
+                    <span>Direct link:</span>
+                    <input id="iptv-direct-link" type="text" readonly aria-label="Selected channel direct link">
+                    <button id="iptv-copy-link" type="button">Copy</button>
+                    <a id="iptv-open-link" target="_blank" rel="noopener noreferrer">Open</a>
                 </div>
                 <div class="iptv-player-actions">
                     <button id="iptv-favorite" type="button" disabled>Favorite</button>

@@ -442,14 +442,19 @@ body {
 .iptv-player-details {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     padding-top: 12px;
+}
+
+.iptv-channel-summary {
+    flex: 1 1 280px;
+    min-width: 140px;
 }
 
 .iptv-player-details h2 {
     margin: 0 0 4px;
     font-size: 18px;
+    overflow-wrap: anywhere;
 }
 
 .iptv-player-details p {
@@ -458,10 +463,43 @@ body {
     font-size: 12px;
 }
 
+.iptv-direct-link {
+    display: grid;
+    grid-template-columns: auto minmax(70px, 1fr) auto auto;
+    align-items: center;
+    gap: 7px;
+    flex: 0 1 420px;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.iptv-direct-link input {
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #40505e;
+    border-radius: 4px;
+    background: #20262d;
+    color: #fff;
+}
+
+.iptv-direct-link button,
+.iptv-direct-link a {
+    border: 1px solid #40505e;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: #20262d;
+    color: #fff;
+    text-decoration: none;
+    cursor: pointer;
+}
+
 .iptv-player-actions {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
 }
 
 .tv {
@@ -762,6 +800,20 @@ body {
         align-items: flex-start;
         flex-direction: column;
         gap: 8px;
+    }
+
+    .iptv-direct-link {
+        width: 100%;
+        flex-basis: auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .iptv-direct-link a {
+        grid-column: 3;
+    }
+
+    .iptv-player-actions {
+        margin-left: 0;
     }
 
     .preset-bar {
