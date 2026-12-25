@@ -410,7 +410,7 @@ function createCard(card, index) {
     wrapper.append(viewport);
 
     card.append(wrapper);
-    if (mode === 'desktop') {
+    if (mode === 'desktop' || window.matchMedia('(max-width: 760px)').matches) {
         card.append(urlBar);
     }
 
