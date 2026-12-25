@@ -236,6 +236,8 @@ function createCard(card, index) {
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', `url-options-${index}`);
     input.setAttribute('aria-expanded', 'false');
+    input.readOnly = true;
+    input.setAttribute('aria-haspopup', 'listbox');
 
     let selectedUrl = '';
     let selectedChannel = '';
@@ -379,13 +381,29 @@ function createCard(card, index) {
         urlOptionsOpen = true;
         renderUrlOptions(value);
     });
-    input.addEventListener('focus', () => {
-        urlOptionsOpen = true;
-        renderUrlOptions();
-    });
-    input.addEventListener('click', () => {
-        urlOptionsOpen = true;
-        renderUrlOptions();
+    let lastSelectorTap = 0;
+    input.addEventListener('pointerup', event => {
+        event.preventDefault();
+        const now = Date.now();
+        const isDoubleTap = now - lastSelectorTap < 350;
+        lastSelectorTap = now;
+
+        if (isDoubleTap) {
+            input.readOnly = false;
+            input.focus();
+            input.select();
+            urlOptionsOpen = true;
+            renderUrlOptions(input.value);
+            return;
+        }
+
+        input.readOnly = true;
+        if (urlOptionsOpen) {
+            closeUrlOptions();
+        } else {
+            urlOptionsOpen = true;
+            renderUrlOptions();
+        }
     });
     input.addEventListener('blur', () => {
         setTimeout(() => {
