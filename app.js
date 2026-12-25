@@ -127,11 +127,19 @@ if (localStorage.getItem(DEFAULTS_MIGRATION_KEY) !== 'v1') {
 }
 
 const storedPresetIndex = Number(localStorage.getItem(ACTIVE_PRESET_STORAGE_KEY));
-let activePresetIndex = Number.isInteger(storedPresetIndex) &&
-    storedPresetIndex >= 0 &&
-    storedPresetIndex < window.DEFAULT_PRESETS.length
-    ? storedPresetIndex
-    : 0;
+const isMobileDevice = window.matchMedia('(max-width: 760px)').matches ||
+    window.matchMedia('(pointer: coarse)').matches;
+const defaultMobilePresetIndex = 3;
+let activePresetIndex = isMobileDevice
+    ? defaultMobilePresetIndex
+    : (Number.isInteger(storedPresetIndex) &&
+        storedPresetIndex >= 0 &&
+        storedPresetIndex < window.DEFAULT_PRESETS.length
+        ? storedPresetIndex
+        : 0);
+if (isMobileDevice) {
+    localStorage.setItem(ACTIVE_PRESET_STORAGE_KEY, String(defaultMobilePresetIndex));
+}
 const channelCount = Math.max(6, ...window.DEFAULT_PRESETS.map(preset => preset.length));
 
 function getPresetUrl(presetIndex, channelIndex) {
@@ -1118,13 +1126,24 @@ newsPanelClose.addEventListener('click', () => {
 });
 
 function updateGridLayout() {
-    const iptvMode = activePresetIndex === 3;
+    const iptvMode = activePresetIndex === 2;
     iptvBrowser.hidden = !iptvMode;
     grid.hidden = iptvMode;
     iptvBrowser.style.display = iptvMode ? 'grid' : 'none';
     grid.style.display = iptvMode ? 'none' : '';
-    const visibleChannelCount = Math.max(6, window.DEFAULT_PRESETS[activePresetIndex].length);
+    const presetLength = window.DEFAULT_PRESETS[activePresetIndex].length;
+    const visibleChannelCount = activePresetIndex === 3
+        ? presetLength
+        : Math.max(6, presetLength);
     grid.dataset.channelCount = String(visibleChannelCount);
+    if (activePresetIndex === 3) {
+        const preset = window.DEFAULT_PRESETS[3];
+        controllers.forEach((controller, index) => {
+            if (preset[index]) {
+                controller.inputUrl = preset[index].link;
+            }
+        });
+    }
     controllers.forEach((controller, index) => {
         controller.card.hidden = iptvMode || index >= visibleChannelCount;
     });
@@ -1229,7 +1248,7 @@ let loadTimers = [];
 function loadSequentially() {
     loadTimers.forEach(clearTimeout);
     loadTimers = [];
-    if (activePresetIndex === 3) return;
+    if (activePresetIndex === 2) return;
     controllers.forEach((c, i) => {
         const url = c.currentUrl;
         if (!url) {
@@ -1260,12 +1279,12 @@ presetSelect.addEventListener('change', () => {
         controller.unload();
     });
     refreshUrlLibrary();
-    if (nextPresetIndex === 3) void ensureIptvLoaded();
+    if (nextPresetIndex === 2) void ensureIptvLoaded();
     loadSequentially();
 });
 
 // ----- Start -----
-if (activePresetIndex === 3) void ensureIptvLoaded();
+if (activePresetIndex === 2) void ensureIptvLoaded();
 if (document.readyState === 'complete') {
     loadSequentially();
 } else {
