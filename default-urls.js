@@ -8,7 +8,7 @@ window.DEFAULT_LINKS = [
     { channel: 'Euronews', link: 'https://cdn-euronews.akamaized.net/live/eds/euronews-en/25080/euronews-en.m3u8' },
     { channel: 'ABC News', link: 'https://abcnews.com/video/embed?id=abc_live11' },
     { channel: 'CBS News New York', link: 'https://www.cbsnews.com/cbslocal/video/live-newyork/' },
-    { channel: 'Bloomberg', link: 'https://bloomberg.com/media-manifest/streams/us.m3u8' },
+    { channel: 'Reuters', link: 'https://amg00453-reuters-amg00453c1-rakuten-uk-2110.playouts.now.amagi.tv/playlist/amg00453-reuters-reuters-rakutenuk/playlist.m3u8' },
     { channel: 'Al Jazeera', link: 'https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8' },
     { channel: 'BBC News', link: 'https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/pc_hd_abr_v2.m3u8' }
 ];
