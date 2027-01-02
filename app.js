@@ -288,6 +288,13 @@ function createCard(card, index) {
     copyButton.title = 'Copy this URL link';
     copyButton.disabled = !getCurrentUrl();
 
+    const iptvButton = document.createElement('button');
+    iptvButton.className = 'url-list-button';
+    iptvButton.textContent = '>';
+    iptvButton.setAttribute('aria-label', 'Open URL in IPTV Channels My Channels');
+    iptvButton.title = 'Open this URL in IPTV Channels My Channels';
+    iptvButton.disabled = !getCurrentUrl();
+
     const deleteButton = document.createElement('button');
     deleteButton.className = 'url-list-button';
     deleteButton.textContent = 'x';
@@ -347,6 +354,7 @@ function createCard(card, index) {
                 setInputUrl(item.link);
                 editButton.disabled = false;
                 copyButton.disabled = false;
+                iptvButton.disabled = false;
                 deleteButton.disabled = false;
                 urlOptionsOpen = false;
                 urlOptions.hidden = true;
@@ -396,6 +404,7 @@ function createCard(card, index) {
         }
         editButton.disabled = !getLinkByUrl(selectedUrl);
         copyButton.disabled = !getCurrentUrl();
+        iptvButton.disabled = !getCurrentUrl();
         deleteButton.disabled = !getLinkByUrl(selectedUrl);
         urlOptionsOpen = true;
         renderUrlOptions(value);
@@ -444,7 +453,7 @@ function createCard(card, index) {
         }
     });
 
-    actions.append(addButton, editButton, copyButton, deleteButton, loadButton);
+    actions.append(addButton, editButton, copyButton, iptvButton, deleteButton, loadButton);
     urlBar.insertBefore(input, urlOptions);
     urlBar.append(actions);
 
@@ -512,6 +521,7 @@ function createCard(card, index) {
     addButton.onclick = () => { void addUrlToLibrary(controller); };
     editButton.onclick = () => { void editUrlInLibrary(controller); };
     copyButton.onclick = () => { void copyUrlLink(controller, copyButton); };
+    iptvButton.onclick = () => openUrlInIptv(controller);
     deleteButton.onclick = () => { void deleteUrlFromLibrary(controller); };
 
     const controller = {
@@ -520,6 +530,7 @@ function createCard(card, index) {
         addButton,
         editButton,
         copyButton,
+        iptvButton,
         deleteButton,
         renderUrlOptions,
         closeUrlOptions,
@@ -539,11 +550,44 @@ function refreshUrlLibrary() {
     controllers.forEach(controller => {
         controller.editButton.disabled = !getLinkByUrl(controller.selectedUrl);
         controller.copyButton.disabled = !controller.currentUrl;
+        controller.iptvButton.disabled = !controller.currentUrl;
         controller.deleteButton.disabled = !getLinkByUrl(
             controller.selectedUrl || controller.currentUrl
         );
         controller.renderUrlOptions(controller.input.value.trim());
     });
+}
+
+function openUrlInIptv(controller) {
+    const url = controller.currentUrl;
+    if (!url) return;
+
+    if (activePresetIndex !== 2) {
+        presetSelect.value = '2';
+        presetSelect.dispatchEvent(new Event('change'));
+    }
+
+    const savedTab = document.querySelector('.iptv-view-tabs button[data-view="saved"]');
+    if (iptvView !== 'saved') savedTab?.click();
+    else {
+        iptvView = 'saved';
+        document.querySelectorAll('.iptv-view-tabs button').forEach(tab => {
+            tab.classList.toggle('active', tab === savedTab);
+        });
+        populateIptvCategories();
+        renderIptvChannels();
+    }
+
+    const link = getLinkByUrl(url);
+    const savedEntry = getSavedIptvEntries().find(entry => entry.url === url);
+    const entry = savedEntry || {
+        name: link?.channel || controller.selectedChannel || url,
+        logo: '',
+        group: link?.category || 'Saved channel',
+        url,
+        source: 'saved'
+    };
+    selectIptvChannel(entry);
 }
 
 async function copyUrlLink(controller, button) {
